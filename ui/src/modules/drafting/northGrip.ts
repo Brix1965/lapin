@@ -48,6 +48,17 @@ export function turnStep(viewId: string, now: PlanTurn, angle: number): GripStep
   return { command: 'view.setOrientation', args: { id: viewId, angle: to } };
 }
 
+/**
+ * The command that shows a plan as drawn; null when it is so already. One kept north up in a project whose north is up the drawing
+ * looks as drawn too, but would turn with the next correction of true north: that is ended as well.
+ */
+export function drawnStep(viewId: string, props: Record<string, unknown> | undefined, now: PlanTurn, remembered?: boolean): GripStep | null {
+  const step = turnStep(viewId, now, 0);
+  if (step) return step;
+  if (props?.orientation === 0) return { command: 'view.setOrientation', args: { id: viewId, angle: null } };
+  return viewTrueNorth(props?.trueNorth, remembered) ? { command: 'view.setTrueNorth', args: { id: viewId, on: false } } : null;
+}
+
 /** The turn a drag of the tip to `to` asks for, in a project whose true north is `north` from its Y: it then points on the screen where the drag points now. `free`: not taken to north up or the plan's axes. */
 export function turnOfDrag(at: Vec2, to: Vec2, north: number, now: number, free = false): number {
   const angle = normalizeDeg(now + 90 + north - deg({ x: to.x - at.x, y: to.y - at.y }));
@@ -145,9 +156,8 @@ export function northItems(node: NodeDto): MenuItem[] {
     if (Math.abs(northAngle) > 1e-9) items.push({ label: 'True north up', checked: shows(northAngle), onSelect: () => turn(northAngle) });
     items.push(
       { label: 'View as drawn', checked: shows(0), onSelect: () => {
-        // North up in a project whose north is up the drawing: it looks as drawn, and follows a correction until it is set so.
-        if (useSession.getState().nodes.get(plan.viewId)?.props.orientation === 0) void execute('view.setOrientation', { id: plan.viewId, angle: null });
-        else turn(0);
+        const step = drawnStep(plan.viewId, useSession.getState().nodes.get(plan.viewId)?.props, plan.now, useTrueNorth.getState().on[plan.viewId]);
+        if (step) void execute(step.command, step.args);
       } },
       { label: 'Rotate view…', onSelect: async () => {
         const v = await ask('Rotate view', [numberField('angle', 'Direction shown horizontal (° from X)', Math.round(plan.now.angle * 1e6) / 1e6)]);

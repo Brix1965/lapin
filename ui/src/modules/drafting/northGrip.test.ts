@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import type { NodeDto } from '../../engine/protocol';
 import { useLocation } from '../../app/location';
-import { northFrom, northGrip, northItems, northKnown, northToggle, planTurn, tipFor, turnOfDrag, turnStep } from './northGrip';
+import { drawnStep, northFrom, northGrip, northItems, northKnown, northToggle, planTurn, tipFor, turnOfDrag, turnStep } from './northGrip';
 
 const at = { x: 5, y: 5 };
 /** A point from the arrow's middle at a plan angle (degrees from X). */
@@ -34,6 +34,15 @@ describe('a plan turned by its north arrow', () => {
     expect(turnStep('v', { angle: 20, byNorth: false }, 380)).toBeNull();
     expect(turnStep('v', { angle: 20, byNorth: false }, 0)).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
     expect(turnStep('v', { angle: 20, byNorth: true }, 0)).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
+  });
+  it('set as drawn, ends a north up that does not show while north is up the drawing', () => {
+    const drawn = { angle: 0, byNorth: false };
+    expect(drawnStep('v', undefined, drawn)).toBeNull();
+    expect(drawnStep('v', { trueNorth: false }, drawn, true)).toBeNull();
+    expect(drawnStep('v', { orientation: 0 }, drawn)).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
+    expect(drawnStep('v', { trueNorth: true }, drawn)).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
+    expect(drawnStep('v', undefined, drawn, true)).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
+    expect(drawnStep('v', { orientation: 20 }, { angle: 20, byNorth: false })).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
   });
   it('reads how the plan is turned: its own orientation, the UCS\'s, else true north up', () => {
     expect(planTurn({ orientation: 30, trueNorth: true }, null, 20)).toEqual({ angle: 30, byNorth: false });
