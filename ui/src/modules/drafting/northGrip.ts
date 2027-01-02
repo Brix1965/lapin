@@ -49,14 +49,13 @@ export function turnStep(viewId: string, now: PlanTurn, angle: number): GripStep
 }
 
 /**
- * The command that shows a plan as drawn; null when it is so already. One kept north up in a project whose north is up the drawing
- * looks as drawn too, but would turn with the next correction of true north: that is ended as well.
+ * The command that shows a plan as drawn; null when it is so already. Whatever orientation the view keeps goes, and its north up with
+ * it (the engine's), one that does not show too: following the UCS at 0°, or north up where north is up the drawing, the plan looks
+ * as drawn, but would turn with the next change of either.
  */
 export function drawnStep(viewId: string, props: Record<string, unknown> | undefined, now: PlanTurn, remembered?: boolean): GripStep | null {
-  const step = turnStep(viewId, now, 0);
-  if (step) return step;
-  if (props?.orientation === 0) return { command: 'view.setOrientation', args: { id: viewId, angle: null } };
-  return viewTrueNorth(props?.trueNorth, remembered) ? { command: 'view.setTrueNorth', args: { id: viewId, on: false } } : null;
+  if (props?.orientation !== undefined && props.orientation !== null) return { command: 'view.setOrientation', args: { id: viewId, angle: null } };
+  return now.byNorth || viewTrueNorth(props?.trueNorth, remembered) ? { command: 'view.setTrueNorth', args: { id: viewId, on: false } } : null;
 }
 
 /** The turn a drag of the tip to `to` asks for, in a project whose true north is `north` from its Y: it then points on the screen where the drag points now. `free`: not taken to north up or the plan's axes. */

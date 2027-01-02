@@ -40,6 +40,9 @@ describe('a plan turned by its north arrow', () => {
     expect(drawnStep('v', undefined, drawn)).toBeNull();
     expect(drawnStep('v', { trueNorth: false }, drawn, true)).toBeNull();
     expect(drawnStep('v', { orientation: 0 }, drawn)).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
+    expect(drawnStep('v', { orientation: 'ucs' }, drawn)).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
+    expect(drawnStep('v', { orientation: 'ucs', trueNorth: true }, { angle: 20, byNorth: true })).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
+    expect(drawnStep('v', { trueNorth: true }, { angle: 20, byNorth: true })).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
     expect(drawnStep('v', { trueNorth: true }, drawn)).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
     expect(drawnStep('v', undefined, drawn, true)).toEqual({ command: 'view.setTrueNorth', args: { id: 'v', on: false } });
     expect(drawnStep('v', { orientation: 20 }, { angle: 20, byNorth: false })).toEqual({ command: 'view.setOrientation', args: { id: 'v', angle: null } });
